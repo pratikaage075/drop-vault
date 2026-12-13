@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DropVault — Encrypted Ephemeral File Transfer | randomtool.online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #1f2937;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-hover: #0891b2;
+      --accent-glow: rgba(6, 182, 212, 0.15);
+      --success: #10b981;
+      --danger: #ef4444;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Inter', system-ui, sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-glow: rgba(2, 132, 199, 0.12);
+      --success: #059669;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    [data-theme="light"] header { background: rgba(255, 255, 255, 0.85); }
+
+    .nav-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    nav { display: flex; align-items: center; gap: 1.5rem; }
+    nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    nav a:hover { color: var(--accent); }
+
+    .theme-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    /* Hero + App Workspace */
+    .container { max-width: 1080px; margin: 0 auto; padding: 3rem 1.5rem; }
+
+    .hero { text-align: center; max-width: 680px; margin: 0 auto 2.5rem; }
+    .hero h1 { font-size: 2.3rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { color: var(--text-muted); font-size: 1.05rem; }
+
+    /* Transfer Card */
+    .transfer-card {
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px -15px rgba(0,0,0,0.35);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .tab-btn {
+      padding: 1rem;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      background: var(--surface);
+      border-bottom-color: var(--accent);
+    }
+
+    .panel { padding: 1.75rem; display: none; }
+    .panel.active { display: block; }
+
+    .form-group { margin-bottom: 1.15rem; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--text-muted); }
+    input, select {
+      width: 100%;
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.95rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+    .file-drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      background: var(--bg);
+      transition: border-color 0.2s;
+    }
+    .file-drop-zone:hover { border-color: var(--accent); }
+    .file-drop-zone input { display: none; }
+    .file-name-display { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-top: 0.4rem; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+
+    .primary-btn {
+      width: 100%;
+      padding: 0.85rem;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 0.5rem;
+    }
+    .primary-btn:hover { background: var(--accent-hover); }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Output Box */
+    .share-output {
+      margin-top: 1.5rem;
+      padding: 1.1rem;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--success);
+      display: none;
+    }
+    .share-output h4 { color: var(--success); font-size: 0.9rem; margin-bottom: 0.75rem; }
+    .copy-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    .copy-row input {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      padding: 0.55rem 0.7rem;
+    }
+    .copy-btn {
+      padding: 0 0.9rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .status-msg {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .status-msg.error { display: block; background: rgba(239, 68, 68, 0.12); color: var(--danger); border: 1px solid var(--danger); }
+    .status-msg.info { display: block; background: var(--accent-glow); color: var(--accent); border: 1px solid var(--accent); }
+
+    /* Sections: About, FAQ, Contact */
+    .section {
+      padding: 4rem 0;
+      border-top: 1px solid var(--border);
+    }
+    .section-title { font-size: 1.6rem; margin-bottom: 0.5rem; }
+    .section-sub { color: var(--text-muted); margin-bottom: 2rem; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.5rem;
+      border-radius: 12px;
+    }
+    .info-card h3 { font-size: 1.05rem; margin-bottom: 0.5rem; color: var(--accent); }
+    .info-card p { font-size: 0.92rem; color: var(--text-muted); }
+
+    /* FAQ Accordion */
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 0.85rem;
+    }
+    summary { font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--accent); font-family: var(--mono); }
+    details[open] summary::after { content: "−"; }
+    details p { margin-top: 0.75rem; color: var(--text-muted); font-size: 0.92rem; }
+
+    /* Contact Box */
+    .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .contact-links { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .contact-pill {
+      padding: 0.6rem 1.1rem;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .contact-pill:hover { border-color: var(--accent); color: var(--accent); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 600px) {
+      .row-2 { grid-template-columns: 1fr; }
+      nav a { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="nav-container">
+    <a href="/" class="brand">
+      <span>DropVault</span>
+      <span class="brand-tag">randomtool.online</span>
+    </a>
+    <nav>
+      <a href="#transfer">Transfer</a>
+      <a href="#about">About</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+      <button class="theme-btn" id="themeToggle">☀️ Light</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Hero -->
+  <section class="hero" id="transfer">
+    <h1>Zero-Trust Ephemeral <span>File Drop</span></h1>
+    <p>Upload files up to 25 MB protected with bcrypt password hashing and automatic self-destruct expiration. Share via direct link or Unique File ID.</p>
+  </section>
+
+  <!-- Send / Receive Card -->
+  <div class="transfer-card">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabSend" onclick="switchTab('send')">📤 Send File</button>
+      <button class="tab-btn" id="tabReceive" onclick="switchTab('receive')">📥 Receive File</button>
+    </div>
+
+    <!-- SEND PANEL -->
+    <div class="panel active" id="panelSend">
+      <form id="uploadForm">
+        <div class="form-group">
+          <label>1. Choose File (Max 25 MB)</label>
+          <div class="file-drop-zone" onclick="document.getElementById('fileInput').click()">
+            <div>Click to browse or select a file</div>
+            <div class="file-name-display" id="selectedFileName">No file selected</div>
+            <input type="file" id="fileInput" required>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label>2. Set Password</label>
+            <input type="password" id="sendPassword" placeholder="Min 4 chars" required minlength="4">
+          </div>
+          <div class="form-group">
+            <label>3. Expiry Time</label>
+            <select id="expiryHours">
+              <option value="1">1 Hour</option>
+              <option value="24" selected>24 Hours</option>
+              <option value="72">3 Days</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Custom File ID (Optional)</label>
+          <input type="text" id="customId" placeholder="Leave blank for auto-generated ID">
+        </div>
+
+        <button type="submit" class="primary-btn" id="uploadBtn">Encrypt & Generate Access</button>
+      </form>
+
+      <div class="status-msg" id="sendStatus"></div>
+
+      <div class="share-output" id="shareOutput">
+        <h4>✓ File Stored & Locked</h4>
+        <label>Option A: Share Direct Link</label>
+        <div class="copy-row">
+          <input type="text" id="outLink" readonly>
+          <button type="button" class="copy-btn" onclick="copyText('outLink', this)">Copy Link</button>
+        </div>
+        <label>Option B: Share Unique File ID</label>
+        <div class="copy-row">
+          <input type="text" id="outId" readonly>
+          <button type="button" class="copy-btn" onclick="copyText('outId', this)">Copy ID</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECEIVE PANEL -->
+    <div class="panel" id="panelReceive">
+      <form id="receiveForm">
+        <div class="form-group">
+          <label>Unique File ID</label>
+          <input type="text" id="receiveId" placeholder="e.g. x89aB2kL" required>
+        </div>
+
+        <div id="filePreviewBadge" class="status-msg info" style="margin-bottom: 1rem;"></div>
+
+        <div class="form-group">
+          <label>Access Password</label>
+          <input type="password" id="receivePassword" placeholder="Enter password provided by sender" required>
+        </div>
+
+        <button type="submit" class="primary-btn" id="downloadBtn">Verify & Download File</button>
+      </form>
+
+      <div class="status-msg" id="receiveStatus"></div>
+    </div>
+  </div>
+
+  <!-- ABOUT SECTION -->
+  <section class="section" id="about">
+    <h2 class="section-title">How DropVault Works</h2>
+    <p class="section-sub">Built on a Linux backend with FastAPI, SQLite, and Cloudflare Tunnel edge routing.</p>
+    <div class="grid-3">
+      <div class="info-card">
+        <h3>1. Salted Password Hashing</h3>
+        <p>Passwords are never stored in plain text. Every upload hashes your access key using bcrypt before writing metadata to SQLite.</p>
+      </div>
+      <div class="info-card">
+        <h3>2. UUID Disk Isolation</h3>
+        <p>Uploaded files are renamed to random UUIDs on the Linux filesystem to prevent path-traversal attacks and filename collisions.</p>
+      </div>
+      <div class="info-card">
+        <h3>3. Ephemeral Auto-Purge</h3>
+        <p>Once the TTL timer expires, both the physical file on disk and its database record are permanently purged.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ SECTION -->
+  <section class="section" id="faq">
+    <h2 class="section-title">Frequently Asked Questions</h2>
+    <p class="section-sub">Common questions about file limits, privacy, and access methods.</p>
+
+    <details>
+      <summary>What is the difference between sharing the Link vs. the Unique ID?</summary>
+      <p>Both open the exact same file. Sending the direct link (<code>/d/id</code>) automatically opens the Receive tab with the File ID pre-filled, so the recipient only types the password. Sharing the Unique ID separately lets the recipient enter both ID and password manually on the homepage.</p>
+    </details>
+    <details>
+      <summary>What happens if someone guesses the wrong password?</summary>
+      <p>The backend rejects the request with an HTTP 401 Unauthorized error and refuses to stream the file bytes from disk.</p>
+    </details>
+    <details>
+      <summary>Are files kept after they expire?</summary>
+      <p>No. Expired files are unlinked from the Linux storage volume and deleted from the SQLite database automatically.</p>
+    </details>
+  </section>
+
+  <!-- CONTACT SECTION -->
+  <section class="section" id="contact">
+    <div class="contact-card">
+      <div>
+        <h2 class="section-title" style="margin-bottom:0.25rem;">Built by Pratik Aage</h2>
+        <p style="color:var(--text-muted); font-size:0.95rem;">Cloudflare WAF, Zero Trust & Application Security Engineer • Part of the <strong>randomtool.online</strong> suite.</p>
+      </div>
+      <div class="contact-links">
+        <a href="https://portfolio-website.randomtool.online" target="_blank" class="contact-pill">Portfolio</a>
+        <a href="https://github.com/pratikaage075" target="_blank" class="contact-pill">GitHub</a>
+        <a href="https://www.linkedin.com/in/pratik-aage-a7b17422b" target="_blank" class="contact-pill">LinkedIn</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  DropVault • Hosted on Ubuntu Linux + FastAPI + SQLite • Powered by randomtool.online
+</footer>
+
+<script>
+  // Theme Toggle
+  const root = document.documentElement;
+  const themeBtn = document.getElementById("themeToggle");
+  const savedTheme = localStorage.getItem("theme") || "dark";
+  root.setAttribute("data-theme", savedTheme);
+  themeBtn.textContent = savedTheme === "dark" ? "☀️ Light" : "🌙 Dark";
+
+  themeBtn.addEventListener("click", () => {
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    localStorage.setItem("theme", next);
+    themeBtn.textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+  });
+
+  // Tab Switching
+  function switchTab(mode) {
+    document.getElementById("tabSend").classList.toggle("active", mode === "send");
+    document.getElementById("tabReceive").classList.toggle("active", mode === "receive");
+    document.getElementById("panelSend").classList.toggle("active", mode === "send");
+    document.getElementById("panelReceive").classList.toggle("active", mode === "receive");
+  }
+
+  // File Input Display
+  document.getElementById("fileInput").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    document.getElementById("selectedFileName").textContent = file
+      ? `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`
+      : "No file selected";
+  });
+
+  // Copy Helper
+  function copyText(inputId, btn) {
+    const el = document.getElementById(inputId);
+    el.select();
+    navigator.clipboard.writeText(el.value);
+    const orig = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = orig, 1500);
+  }
+
+  // Handle Upload (Send)
+  document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("uploadBtn");
+    const status = document.getElementById("sendStatus");
+    const output = document.getElementById("shareOutput");
+    status.className = "status-msg";
+    output.style.display = "none";
+
+    const file = document.getElementById("fileInput").files[0];
+    if (!file) return;
+
+    btn.disabled = true;
+    btn.textContent = "Uploading & Hashing...";
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("password", document.getElementById("sendPassword").value);
+    formData.append("expiry_hours", document.getElementById("expiryHours").value);
+    formData.append("custom_id", document.getElementById("customId").value);
+
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Upload failed");
+
+      document.getElementById("outLink").value = `${window.location.origin}/d/${data.id}`;
+      document.getElementById("outId").value = data.id;
+      output.style.display = "block";
+    } catch (err) {
+      status.textContent = err.message;
+      status.className = "status-msg error";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Encrypt & Generate Access";
+    }
+  });
+
+  // Handle Receive / Download
+  document.getElementById("receiveForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("downloadBtn");
+    const status = document.getElementById("receiveStatus");
+    status.className = "status-msg";
+
+    const fileId = document.getElementById("receiveId").value.trim();
+    const password = document.getElementById("receivePassword").value;
+
+    btn.disabled = true;
+    btn.textContent = "Verifying...";
+
+    const formData = new FormData();
+    formData.append("password", password);
+
+    try {
+      const res = await fetch(`/api/download/${encodeURIComponent(fileId)}`, {
+        method: "POST",
+        body: formData
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.detail || "Download failed");
+      }
+
+      // Extract filename from Content-Disposition header
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="?([^"]+)"?/);
+      const filename = match ? match[1] : "downloaded-file";
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+
+      status.textContent = `✓ Unlocked and downloaded: ${filename}`;
+      status.className = "status-msg info";
+    } catch (err) {
+      status.textContent = err.message;
+      status.className = "status-msg error";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Verify & Download File";
+    }
+  });
+
+  // Auto-detect /d/{file_id} direct links on page load
+  window.addEventListener("DOMContentLoaded", async () => {
+    const pathMatch = window.location.pathname.match(/^\/d\/([^\/]+)$/);
+    if (pathMatch) {
+      const id = decodeURIComponent(pathMatch[1]);
+      switchTab("receive");
+      document.getElementById("receiveId").value = id;
+
+      const preview = document.getElementById("filePreviewBadge");
+      try {
+        const res = await fetch(`/api/info/${encodeURIComponent(id)}`);
+        if (res.ok) {
+          const info = await res.json();
+          preview.textContent = `Ready to unlock: ${info.filename}`;
+          preview.className = "status-msg info";
+        } else {
+          preview.textContent = "This link has expired or does not exist.";
+          preview.className = "status-msg error";
+        }
+      } catch (e) {}
+    }
+  });
+</script>
+</body>
+</html>
